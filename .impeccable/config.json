@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-23T08:22:07.142Z",
+        "reason": "Claude: literal Christmas string-light bulbs and the gold halo marking today's openable box are intentional, domain-appropriate glows"
+      }
+    ]
+  }
+}
