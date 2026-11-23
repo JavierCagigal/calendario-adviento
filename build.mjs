@@ -9,7 +9,7 @@ const pass = (process.argv[2] || '').normalize('NFD').replace(/[^a-z]/gi, '').to
 if (!pass) throw new Error('Falta el mote: node build.mjs <mote>');
 if (dias.length !== 24) throw new Error(`Hay ${dias.length} días en contenido.mjs, tienen que ser 24`);
 
-const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm' };
+const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', html: 'text/html' };
 const incrustar = html => html
   .replace(/<!--[\s\S]*?-->/g, '') // los comentarios son notas para ti, no viajan
   .replace(/(src|href)="(media\/[^"]+)"/g, (m, attr, ruta) => {
