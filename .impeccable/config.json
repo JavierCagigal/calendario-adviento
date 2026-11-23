@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-11-23T08:22:07.142Z",
         "reason": "Claude: literal Christmas string-light bulbs and the gold halo marking today's openable box are intentional, domain-appropriate glows"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "media/carta-pokemon.html"
+        ],
+        "createdAt": "2026-11-23T09:27:16.502Z",
+        "reason": "Claude: replica of a 63x88mm trading card; small print is inherent to the format, minimum raised to .52em"
       }
     ]
   }
