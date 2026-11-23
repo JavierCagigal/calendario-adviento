@@ -152,6 +152,24 @@ dialog h2 { font-size: 1.7rem; margin-bottom: 16px; }
 .vale .letra { margin-top: 12px; font-size: .85rem; opacity: .7; }
 .borrosa { filter: blur(10px); }
 
+/* memory */
+.marcador { text-align: center; font-weight: 700; }
+.tablero { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; perspective: 800px; }
+.ficha {
+  position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; cursor: pointer;
+  font-size: clamp(1.6rem, 7vw, 2.4rem); transform-style: preserve-3d; transition: transform .35s;
+  background:
+    linear-gradient(90deg, transparent 44%, var(--oro) 0 56%, transparent 0),
+    linear-gradient(transparent 44%, var(--oro) 0 56%, transparent 0), var(--rojo);
+}
+.ficha .cara {
+  position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: inherit;
+  background: #fffaf0; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden;
+}
+.ficha .cara img { width: 100%; height: 100%; margin: 0; object-fit: cover; border-radius: 0; }
+.ficha.vuelta { transform: rotateY(180deg); }
+.ficha.pareja .cara { box-shadow: inset 0 0 0 3px var(--oro); }
+
 @media (prefers-reduced-motion: reduce) {
   .nieve, .confeti { display: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
@@ -259,6 +277,7 @@ function abrir(d, b) {
   $('s-dia').textContent = `Día ${d}`;
   $('s-titulo').textContent = titulo;
   $('s-cuerpo').innerHTML = html;
+  $('s-cuerpo').querySelectorAll('[data-juego="memory"]').forEach(el => memory(el));
   if (b.classList.contains('abierta')) return $('sorpresa').showModal();
   b.classList.add('abriendo');
   confeti(b);
@@ -268,6 +287,48 @@ function abrir(d, b) {
     guardar('abiertas', JSON.stringify([...JSON.parse(leer('abiertas') || '[]'), d]));
     $('sorpresa').showModal();
   }, 650);
+}
+
+// memory: cada hijo del div (emoji o <img>) es una carta; se duplican y se barajan
+function memory(el, fichas = [...el.children].map(c => c.outerHTML)) {
+  const record = +el.dataset.record || 0;
+  const mejor = +leer('memory') || 0;
+  const mazo = [...fichas, ...fichas].map((h, i) => ({ h, id: i % fichas.length })).sort(() => Math.random() - .5);
+  el.innerHTML = `<p class="marcador">⏱ <b>0</b> s · Mi récord: ${record} s${mejor ? ` · El tuyo: ${mejor.toFixed(1)} s` : ''}</p><div class="tablero"></div>`;
+  const crono = el.querySelector('b');
+  let inicio, reloj, abiertas = [], parejas = 0, espera = false;
+  el.querySelector('.tablero').append(...mazo.map(c => {
+    const b = document.createElement('button');
+    b.className = 'ficha';
+    b.setAttribute('aria-label', 'Carta');
+    b.innerHTML = `<div class="cara">${c.h}</div>`;
+    b.onclick = () => {
+      if (espera || b.classList.contains('vuelta')) return;
+      if (!inicio) { inicio = Date.now(); reloj = setInterval(() => { crono.textContent = Math.floor((Date.now() - inicio) / 1000); }, 250); }
+      b.classList.add('vuelta');
+      abiertas.push([b, c.id]);
+      if (abiertas.length < 2) return;
+      const [[b1, id1], [b2, id2]] = abiertas;
+      abiertas = [];
+      if (id1 === id2) {
+        b1.classList.add('pareja'); b2.classList.add('pareja');
+        if (++parejas === fichas.length) fin();
+        return;
+      }
+      espera = true;
+      setTimeout(() => { b1.classList.remove('vuelta'); b2.classList.remove('vuelta'); espera = false; }, 800);
+    };
+    return b;
+  }));
+  function fin() {
+    clearInterval(reloj);
+    const s = (Date.now() - inicio) / 1000;
+    if (!mejor || s < mejor) guardar('memory', s);
+    el.querySelector('.marcador').innerHTML = (s < record
+      ? `🏆 ¡${s.toFixed(1)} s! Has batido mi récord. Mándame captura y reclama tu premio.`
+      : `${s.toFixed(1)} s. Mi récord sigue en pie: ${record} s 😏`) + '<br><button class="boton">Otra vez</button>';
+    el.querySelector('.marcador button').onclick = () => memory(el, fichas);
+  }
 }
 
 function bloqueada(d, b) {
