@@ -2,6 +2,7 @@
 // Lee contenido.mjs (+ archivos de media/), lo cifra con el mote y genera datos.js.
 // contenido.mjs y media/ NO se suben a git: la web solo lleva datos.js cifrado.
 import fs from 'node:fs';
+import path from 'node:path';
 
 process.chdir(import.meta.dirname);
 const { default: dias } = await import('./contenido.mjs');
@@ -10,12 +11,16 @@ if (!pass) throw new Error('Falta el mote: node build.mjs <mote>');
 if (dias.length !== 24) throw new Error(`Hay ${dias.length} días en contenido.mjs, tienen que ser 24`);
 
 const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', html: 'text/html' };
-const incrustar = html => html
+const incrustar = (html, dir = '.') => html
   .replace(/<!--[\s\S]*?-->/g, '') // los comentarios son notas para ti, no viajan
-  .replace(/(src|href)="(media\/[^"]+)"/g, (m, attr, ruta) => {
-    if (!fs.existsSync(ruta)) { console.warn('⚠️  No encuentro', ruta); return m; }
-    const tipo = MIME[ruta.split('.').pop().toLowerCase()] || 'application/octet-stream';
-    return `${attr}="data:${tipo};base64,${fs.readFileSync(ruta).toString('base64')}"`;
+  .replace(/(src|href)="([^":#\[]+\.(\w+))"/g, (m, attr, ruta, ext) => {
+    const tipo = MIME[ext.toLowerCase()];
+    if (!tipo) return m;
+    const f = path.join(dir, ruta);
+    if (!fs.existsSync(f)) { console.warn('⚠️  No encuentro', f); return m; }
+    let bytes = fs.readFileSync(f);
+    if (tipo === 'text/html') bytes = Buffer.from(incrustar(bytes.toString(), path.dirname(f))); // la carta lleva su foto dentro
+    return `${attr}="data:${tipo};base64,${bytes.toString('base64')}"`;
   });
 
 const datos = new TextEncoder().encode(JSON.stringify(dias.map(d => ({ ...d, html: incrustar(d.html) }))));
