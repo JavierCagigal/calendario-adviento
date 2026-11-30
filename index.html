@@ -169,6 +169,10 @@ dialog h2 { font-size: 1.7rem; margin-bottom: 16px; }
 .ficha .cara img { width: 100%; height: 100%; margin: 0; object-fit: cover; border-radius: 0; }
 .ficha.vuelta { transform: rotateY(180deg); }
 .ficha.pareja .cara { box-shadow: inset 0 0 0 3px var(--oro); }
+.lienzo {
+  display: block; width: 100%; max-width: 360px; margin: 10px auto; aspect-ratio: 3 / 4; border-radius: 16px;
+  background: linear-gradient(#fffaf0, #f3dfc2); box-shadow: inset 0 0 0 2px #e8d5b5; touch-action: none; cursor: pointer;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .nieve, .confeti { display: none; }
@@ -277,7 +281,7 @@ function abrir(d, b) {
   $('s-dia').textContent = `Día ${d}`;
   $('s-titulo').textContent = titulo;
   $('s-cuerpo').innerHTML = html;
-  $('s-cuerpo').querySelectorAll('[data-juego="memory"]').forEach(el => memory(el));
+  $('s-cuerpo').querySelectorAll('[data-juego]').forEach(el => ({ memory, croquetas })[el.dataset.juego](el));
   if (b.classList.contains('abierta')) return $('sorpresa').showModal();
   b.classList.add('abriendo');
   confeti(b);
@@ -329,6 +333,73 @@ function memory(el, fichas = [...el.children].map(c => c.outerHTML)) {
       : `${s.toFixed(1)} s. Mi récord sigue en pie: ${record} s 😏`) + '<br><button class="boton">Otra vez</button>';
     el.querySelector('.marcador button').onclick = () => memory(el, fichas);
   }
+}
+
+// atrapa las croquetas: la olla sigue al dedo/ratón; lo bueno suma, lo malo quita una vida
+function croquetas(el) {
+  const record = +el.dataset.record || 0;
+  const W = 360, H = 480;
+  const COSAS = [['🧆', 1], ['🧆', 1], ['🧆', 1], ['🍬', 1], ['🍬', 1], ['🍫', 3], ['🥦', 0], ['📚', 0]];
+  el.innerHTML = `<p class="marcador">Mi récord: ${record} · El tuyo: ${+leer('croquetas') || 0}</p><canvas class="lienzo" width="${W * 2}" height="${H * 2}" aria-label="Juego: atrapa las croquetas"></canvas>`;
+  const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
+  ctx.scale(2, 2);
+  ctx.textBaseline = 'middle';
+  let x = W / 2, cosas = [], puntos = 0, vidas = 3, jugando = false, inicio, ultimo, siguiente;
+
+  const mover = e => { const r = cv.getBoundingClientRect(); x = Math.max(24, Math.min(W - 24, (e.clientX - r.left) / r.width * W)); };
+  cv.onpointermove = mover;
+  cv.onpointerdown = e => { mover(e); if (!jugando) empezar(); };
+
+  function empezar() {
+    cosas = []; puntos = 0; vidas = 3; siguiente = 0; jugando = true;
+    inicio = ultimo = performance.now();
+    requestAnimationFrame(paso);
+  }
+  function paso(ahora) {
+    if (!cv.isConnected) return; // se ha cerrado la cajita
+    const dt = Math.min(50, ahora - ultimo) / 1000;
+    ultimo = ahora;
+    const nivel = 1 + (ahora - inicio) / 20000; // cada 20 s va más rápido
+    if ((siguiente -= dt) <= 0) {
+      const [e, p] = COSAS[Math.floor(Math.random() * COSAS.length)];
+      cosas.push({ e, p, x: 20 + Math.random() * (W - 40), y: -20, v: (110 + Math.random() * 60) * nivel });
+      siguiente = 0.8 / nivel;
+    }
+    cosas = cosas.filter(c => {
+      c.y += c.v * dt;
+      if (c.y > H - 55 && c.y < H - 10 && Math.abs(c.x - x) < 34) { c.p ? puntos += c.p : vidas--; return false; }
+      return c.y < H + 20;
+    });
+    if (vidas <= 0) return fin();
+    dibujar();
+    requestAnimationFrame(paso);
+  }
+  function dibujar(texto) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.font = '30px serif';
+    cosas.forEach(c => ctx.fillText(c.e, c.x, c.y));
+    ctx.font = '44px serif';
+    ctx.fillText('🍲', x, H - 30);
+    ctx.fillStyle = '#2a1a1f';
+    ctx.font = '800 18px Nunito, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText(`${puntos} pts`, 12, 20);
+    ctx.textAlign = 'right'; ctx.fillText('❤️'.repeat(Math.max(vidas, 0)), W - 12, 20);
+    if (!texto) return;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgb(255 250 240 / .85)';
+    ctx.fillRect(0, H / 2 - 70, W, 140);
+    ctx.fillStyle = '#2a1a1f';
+    texto.split('\n').forEach((l, i, ls) => ctx.fillText(l, W / 2, H / 2 + (i - (ls.length - 1) / 2) * 30));
+  }
+  function fin() {
+    jugando = false;
+    const mejor = +leer('croquetas') || 0;
+    if (puntos > mejor) guardar('croquetas', puntos);
+    el.querySelector('.marcador').textContent = `Mi récord: ${record} · El tuyo: ${Math.max(puntos, mejor)}`;
+    dibujar(`${puntos} puntos\n${puntos > record ? '🏆 ¡Has batido mi récord!' : `Mi récord sigue en pie: ${record} 😏`}\nToca para jugar otra vez`);
+  }
+  dibujar('Mueve la olla y atrapa:\n🧆 🍬 🍫   pero ni tocar 🥦 📚\nToca para empezar');
 }
 
 function bloqueada(d, b) {
