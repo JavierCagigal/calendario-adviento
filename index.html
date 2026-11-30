@@ -397,7 +397,7 @@ function croquetas(el) {
     const mejor = +leer('croquetas') || 0;
     if (puntos > mejor) guardar('croquetas', puntos);
     el.querySelector('.marcador').textContent = `Mi récord: ${record} · El tuyo: ${Math.max(puntos, mejor)}`;
-    dibujar(`${puntos} puntos\n${puntos > record ? '🏆 ¡Has batido mi récord!' : `Mi récord sigue en pie: ${record} 😏`}\nToca para jugar otra vez`);
+    dibujar(`${puntos} ${puntos === 1 ? 'punto' : 'puntos'}\n${puntos > record ? '🏆 ¡Has batido mi récord!' : `Mi récord sigue en pie: ${record} 😏`}\nToca para jugar otra vez`);
   }
   dibujar('Mueve la olla y atrapa:\n🧆 🍬 🍫   pero ni tocar 🥦 📚\nToca para empezar');
 }
